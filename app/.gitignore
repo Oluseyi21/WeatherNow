@@ -1,1 +1,11 @@
-/build
+# Local configuration and API keys
+local.properties
+
+# Build files
+.gradle/
+build/
+app/build/
+
+# IDE files
+.idea/
+*.iml
