@@ -3,5 +3,17 @@
     <style name="Base.Theme.WeatherNow" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">#A5B4FC</item>
+        <item name="colorOnPrimary">#1E1B4B</item>
+        <item name="colorSecondary">#94A3B8</item>
+        <item name="colorOnSecondary">#0F172A</item>
+        <item name="android:colorBackground">@color/wn_background</item>
+        <item name="colorSurface">@color/wn_surface</item>
+        <item name="colorOnSurface">@color/wn_text_primary</item>
+        <item name="android:statusBarColor">@color/wn_background</item>
+        <item name="android:navigationBarColor">@color/wn_background</item>
     </style>
 </resources>
+
+
+

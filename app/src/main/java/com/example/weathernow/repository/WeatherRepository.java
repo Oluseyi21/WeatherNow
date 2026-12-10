@@ -4,10 +4,13 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
 import com.example.weathernow.BuildConfig;
+import com.example.weathernow.model.City;
 import com.example.weathernow.model.Weather;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Call;
 import okhttp3.Callback;
@@ -23,6 +26,10 @@ public class WeatherRepository {
         void onSuccess(Weather weather);
         void onError(String message);
     }
+    public interface CitySearchCallback {
+        void onSuccess(ArrayList<City> cities);
+        void onError(String message);
+    }
     public WeatherRepository() {
         client = new OkHttpClient.Builder()
                 .connectTimeout(15, TimeUnit.SECONDS)
@@ -33,8 +40,7 @@ public class WeatherRepository {
     public Call getWeather(String city, WeatherCallback callback) {
         String apiKey = BuildConfig.WEATHER_API_KEY;
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            callback.onError(
-                    "Weather API key is missing. Please check your configuration.");
+            callback.onError("Weather API key is missing.");
             return null;
         }
         HttpUrl url = new HttpUrl.Builder()
@@ -59,7 +65,7 @@ public class WeatherRepository {
                 if (!call.isCanceled()) {
                     mainHandler.post(() ->
                             callback.onError(
-                                    "Unable to connect. Please check your internet connection."));
+                                    "Unable to connect. Check your internet connection."));
                 }
             }
             @Override
@@ -67,16 +73,11 @@ public class WeatherRepository {
                     @NonNull Call call,
                     @NonNull Response response) throws IOException {
                 try (Response responseBody = response) {
-                    if (!responseBody.isSuccessful()) {
+                    if (!responseBody.isSuccessful()
+                            || responseBody.body() == null) {
                         mainHandler.post(() ->
                                 callback.onError(
-                                        "Unable to retrieve weather information. Please try again."));
-                        return;
-                    }
-                    if (responseBody.body() == null) {
-                        mainHandler.post(() ->
-                                callback.onError(
-                                        "Empty response from weather service."));
+                                        "Unable to retrieve weather information."));
                         return;
                     }
                     String jsonData = responseBody.body().string();
@@ -107,6 +108,80 @@ public class WeatherRepository {
                         mainHandler.post(() ->
                                 callback.onError(
                                         "Unable to read weather information."));
+                    }
+                }
+            }
+        });
+        return call;
+    }
+    public Call searchCities(
+            String query,
+            CitySearchCallback callback) {
+        String apiKey = BuildConfig.WEATHER_API_KEY;
+        if (apiKey == null || apiKey.trim().isEmpty()) {
+            callback.onError("Weather API key is missing.");
+            return null;
+        }
+        HttpUrl url = new HttpUrl.Builder()
+                .scheme("https")
+                .host("api.weatherapi.com")
+                .addPathSegment("v1")
+                .addPathSegment("search.json")
+                .addQueryParameter("key", apiKey)
+                .addQueryParameter("q", query)
+                .build();
+        Request request = new Request.Builder()
+                .url(url)
+                .get()
+                .build();
+        Call call = client.newCall(request);
+        call.enqueue(new Callback() {
+            @Override
+            public void onFailure(
+                    @NonNull Call call,
+                    @NonNull IOException e) {
+                if (!call.isCanceled()) {
+                    mainHandler.post(() ->
+                            callback.onError(
+                                    "Unable to connect. Check your internet connection."));
+                }
+            }
+            @Override
+            public void onResponse(
+                    @NonNull Call call,
+                    @NonNull Response response) throws IOException {
+                try (Response responseBody = response) {
+                    if (!responseBody.isSuccessful()
+                            || responseBody.body() == null) {
+                        mainHandler.post(() ->
+                                callback.onError(
+                                        "Unable to search for cities."));
+                        return;
+                    }
+                    String jsonData = responseBody.body().string();
+                    JSONArray jsonArray = new JSONArray(jsonData);
+                    ArrayList<City> cities = new ArrayList<>();
+                    for (int i = 0; i < jsonArray.length(); i++) {
+                        JSONObject cityObject =
+                                jsonArray.getJSONObject(i);
+                        City city = new City(
+                                cityObject.getString("name"),
+                                cityObject.getString("region"),
+                                cityObject.getString("country"),
+                                cityObject.getDouble("lat"),
+                                cityObject.getDouble("lon")
+                        );
+                        cities.add(city);
+                    }
+                    if (!call.isCanceled()) {
+                        mainHandler.post(() ->
+                                callback.onSuccess(cities));
+                    }
+                } catch (JSONException e) {
+                    if (!call.isCanceled()) {
+                        mainHandler.post(() ->
+                                callback.onError(
+                                        "Unable to read city search results."));
                     }
                 }
             }

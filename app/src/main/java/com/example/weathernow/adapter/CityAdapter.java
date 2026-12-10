@@ -1,11 +1,11 @@
 package com.example.weathernow.adapter;
 
+import com.example.weathernow.model.City;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.weathernow.databinding.ItemCityCardBinding;
-import com.example.weathernow.model.City;
 import java.util.ArrayList;
 
 public class CityAdapter extends RecyclerView.Adapter<CityAdapter.CityViewHolder> {
@@ -22,7 +22,6 @@ public class CityAdapter extends RecyclerView.Adapter<CityAdapter.CityViewHolder
     @Override
     public CityViewHolder onCreateViewHolder(
             @NonNull ViewGroup parent, int viewType) {
-
         ItemCityCardBinding binding = ItemCityCardBinding.inflate(
                 LayoutInflater.from(parent.getContext()),
                 parent,
@@ -30,16 +29,13 @@ public class CityAdapter extends RecyclerView.Adapter<CityAdapter.CityViewHolder
         );
         return new CityViewHolder(binding);
     }
-
     @Override
     public void onBindViewHolder(
             @NonNull CityViewHolder holder, int position) {
-
         City city = cityList.get(position);
-
         holder.binding.cityName.setText(city.getName());
         holder.binding.cityRegion.setText(city.getRegion());
-        holder.binding.cityWeather.setText(city.getWeather());
+        holder.binding.cityWeather.setText(city.getCountry());
         holder.binding.cityWeatherIcon.setText("");
         holder.itemView.setOnClickListener(view -> {
             int currentPosition = holder.getBindingAdapterPosition();
@@ -48,7 +44,6 @@ public class CityAdapter extends RecyclerView.Adapter<CityAdapter.CityViewHolder
             }
         });
     }
-
     @Override
     public int getItemCount() {
         return cityList.size();

@@ -3,8 +3,10 @@ package com.example.weathernow.viewmodel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
+import com.example.weathernow.model.City;
 import com.example.weathernow.model.Weather;
 import com.example.weathernow.repository.WeatherRepository;
+import java.util.ArrayList;
 import okhttp3.Call;
 
 public class WeatherViewModel extends ViewModel {
@@ -15,7 +17,14 @@ public class WeatherViewModel extends ViewModel {
             new MutableLiveData<>(false);
     private final MutableLiveData<String> error =
             new MutableLiveData<>();
+    private final MutableLiveData<ArrayList<City>> searchResults =
+            new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<Boolean> searchLoading =
+            new MutableLiveData<>(false);
+    private final MutableLiveData<String> searchError =
+            new MutableLiveData<>();
     private Call currentCall;
+    private Call currentSearchCall;
     public WeatherViewModel() {
         repository = new WeatherRepository();
     }
@@ -27,6 +36,15 @@ public class WeatherViewModel extends ViewModel {
     }
     public LiveData<String> getError() {
         return error;
+    }
+    public LiveData<ArrayList<City>> getSearchResults() {
+        return searchResults;
+    }
+    public LiveData<Boolean> getSearchLoading() {
+        return searchLoading;
+    }
+    public LiveData<String> getSearchError() {
+        return searchError;
     }
     public void loadWeather(String city) {
         if (currentCall != null) {
@@ -52,12 +70,40 @@ public class WeatherViewModel extends ViewModel {
                 }
         );
     }
+    public void searchCities(String query) {
+        if (currentSearchCall != null) {
+            currentSearchCall.cancel();
+        }
+        searchError.setValue(null);
+        searchLoading.setValue(true);
+        currentSearchCall = repository.searchCities(
+                query,
+                new WeatherRepository.CitySearchCallback() {
+                    @Override
+                    public void onSuccess(ArrayList<City> cities) {
+                        searchResults.setValue(cities);
+                        searchLoading.setValue(false);
+                        currentSearchCall = null;
+                    }
+                    @Override
+                    public void onError(String message) {
+                        searchError.setValue(message);
+                        searchLoading.setValue(false);
+                        currentSearchCall = null;
+                    }
+                }
+        );
+    }
     @Override
     protected void onCleared() {
         super.onCleared();
         if (currentCall != null) {
             currentCall.cancel();
             currentCall = null;
+        }
+        if (currentSearchCall != null) {
+            currentSearchCall.cancel();
+            currentSearchCall = null;
         }
     }
 }

@@ -1,5 +1,9 @@
 package com.example.weathernow.fragments;
 
+import com.example.weathernow.model.SavedLocation;
+import com.example.weathernow.model.Weather;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -10,19 +14,38 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import com.example.weathernow.BookmarkManager;
 import com.example.weathernow.MainActivity;
 import com.example.weathernow.R;
-import com.example.weathernow.model.Weather;
-import com.example.weathernow.viewmodel.WeatherViewModel;
 import com.example.weathernow.databinding.FragmentWeatherDetailBinding;
+import com.example.weathernow.viewmodel.SavedLocationViewModel;
+import com.example.weathernow.viewmodel.WeatherViewModel;
 
 public class WeatherDetailFragment extends Fragment {
     private static final String TAG = "WeatherDetailFragment";
     private FragmentWeatherDetailBinding binding;
     private WeatherViewModel weatherViewModel;
-    private BookmarkManager bookmarkManager;
+    private SavedLocationViewModel savedLocationViewModel;
+    private boolean isBookmarked = false;
+    private boolean pendingSave = false;
     private String selectedCity;
+    private String selectedCountry = "";
+    private String savedLocationId = null;
+    private double selectedLatitude;
+    private double selectedLongitude;
+    public static WeatherDetailFragment newInstance(
+            String city,
+            String region,
+            double latitude,
+            double longitude) {
+        WeatherDetailFragment fragment = new WeatherDetailFragment();
+        Bundle args = new Bundle();
+        args.putString("city", city);
+        args.putString("region", region);
+        args.putDouble("latitude", latitude);
+        args.putDouble("longitude", longitude);
+        fragment.setArguments(args);
+        return fragment;
+    }
     public static WeatherDetailFragment newInstance(
             String city, String region, String weather) {
         WeatherDetailFragment fragment = new WeatherDetailFragment();
@@ -33,7 +56,6 @@ public class WeatherDetailFragment extends Fragment {
         fragment.setArguments(args);
         return fragment;
     }
-
     @Nullable
     @Override
     public View onCreateView(
@@ -50,43 +72,71 @@ public class WeatherDetailFragment extends Fragment {
             String region = args.getString("region", "");
             binding.detailCityName.setText(selectedCity);
             binding.detailCityRegion.setText(region);
+            selectedLatitude = args.getDouble("latitude");
+            selectedLongitude = args.getDouble("longitude");
         }
-        bookmarkManager = new BookmarkManager(requireContext());
+        savedLocationViewModel = new ViewModelProvider(this)
+                .get(SavedLocationViewModel.class);
         updateBookmarkIcon();
         binding.backButton.setOnClickListener(view ->
                 getParentFragmentManager().popBackStack());
         binding.bookmarkButton.setOnClickListener(view -> {
-            if (selectedCity == null || selectedCity.isEmpty()) {
+            if (selectedCity == null || selectedCity.isEmpty()
+                    || selectedCountry == null || selectedCountry.isEmpty()) {
+                Toast.makeText(
+                        requireContext(),
+                        "Weather location is still loading.",
+                        Toast.LENGTH_SHORT
+                ).show();
                 return;
             }
-            if (bookmarkManager.isBookmarked(selectedCity)) {
-                bookmarkManager.removeBookmark(selectedCity);
-                Toast.makeText(
-                        requireContext(),
-                        "Bookmark removed.",
-                        Toast.LENGTH_SHORT
-                ).show();
+            if (isBookmarked) {
+                if (savedLocationId != null) {
+                    pendingSave = false;
+                    savedLocationViewModel.deleteLocation(savedLocationId);
+                }
             } else {
-                bookmarkManager.addBookmark(selectedCity);
-                Toast.makeText(
-                        requireContext(),
-                        "City bookmarked!",
-                        Toast.LENGTH_SHORT
-                ).show();
+                pendingSave = true;
+                SavedLocation location = new SavedLocation(
+                        selectedCity,
+                        selectedCountry,
+                        selectedLatitude,
+                        selectedLongitude
+                );
+                savedLocationViewModel.saveLocation(location);
             }
-            updateBookmarkIcon();
         });
         return binding.getRoot();
     }
     private void updateBookmarkIcon() {
-        if (selectedCity != null && bookmarkManager != null
-                && bookmarkManager.isBookmarked(selectedCity)) {
+        if (binding == null) {
+            return;
+        }
+        if (isBookmarked) {
             binding.bookmarkButton.setImageResource(
                     R.drawable.ic_bookmark_filled);
         } else {
             binding.bookmarkButton.setImageResource(
                     R.drawable.ic_bookmark_outline);
         }
+    }
+    private void refreshBookmarkStatus(
+            java.util.List<SavedLocation> locations) {
+        isBookmarked = false;
+        savedLocationId = null;
+        if (locations != null) {
+            for (SavedLocation location : locations) {
+                boolean sameCoordinates =
+                        Math.abs(location.getGeoLat() - selectedLatitude) < 0.000001
+                                && Math.abs(location.getGeoLng() - selectedLongitude) < 0.000001;
+                if (sameCoordinates) {
+                    isBookmarked = true;
+                    savedLocationId = location.getId();
+                    break;
+                }
+            }
+        }
+        updateBookmarkIcon();
     }
     private void checkMethodReachability() {
         Log.i(TAG, "method is reachable");
@@ -99,8 +149,43 @@ public class WeatherDetailFragment extends Fragment {
         checkMethodReachability();
         weatherViewModel = new ViewModelProvider(this)
                 .get(WeatherViewModel.class);
+        savedLocationViewModel.getSavedLocations().observe(
+                getViewLifecycleOwner(),
+                locations -> refreshBookmarkStatus(locations)
+        );
+        savedLocationViewModel.getOperationSuccess().observe(
+                getViewLifecycleOwner(),
+                success -> {
+                    if (Boolean.TRUE.equals(success)) {
+                        String message = pendingSave
+                                ? "City bookmarked!"
+                                : "Bookmark removed.";
+                        Toast.makeText(
+                                requireContext(),
+                                message,
+                                Toast.LENGTH_SHORT
+                        ).show();
+                        pendingSave = false;
+                    }
+                }
+        );
+        savedLocationViewModel.getErrorMessage().observe(
+                getViewLifecycleOwner(),
+                error -> {
+                    if (error != null && !error.isEmpty()) {
+                        Toast.makeText(
+                                requireContext(),
+                                error,
+                                Toast.LENGTH_SHORT
+                        ).show();
+                        pendingSave = false;
+                    }
+                }
+        );
+        savedLocationViewModel.loadSavedLocations();
         weatherViewModel.getLoading().observe(
-                getViewLifecycleOwner(), isLoading -> {
+                getViewLifecycleOwner(),
+                isLoading -> {
                     if (isLoading != null && isLoading) {
                         binding.loadingIndicator.setVisibility(View.VISIBLE);
                         binding.weatherContent.setVisibility(View.GONE);
@@ -110,13 +195,15 @@ public class WeatherDetailFragment extends Fragment {
                     }
                 });
         weatherViewModel.getWeather().observe(
-                getViewLifecycleOwner(), weather -> {
+                getViewLifecycleOwner(),
+                weather -> {
                     if (weather != null) {
                         displayWeather(weather);
                     }
                 });
         weatherViewModel.getError().observe(
-                getViewLifecycleOwner(), error -> {
+                getViewLifecycleOwner(),
+                error -> {
                     if (error != null && !error.isEmpty()) {
                         binding.weatherContent.setVisibility(View.GONE);
                         binding.errorMessage.setText(error);
@@ -127,12 +214,21 @@ public class WeatherDetailFragment extends Fragment {
         if (args != null) {
             String city = args.getString("city", "");
             if (!city.isEmpty()) {
-                weatherViewModel.loadWeather(city);
+                if (args.containsKey("latitude")
+                        && args.containsKey("longitude")) {
+                    String coordinates =
+                            selectedLatitude + "," + selectedLongitude;
+                    weatherViewModel.loadWeather(coordinates);
+                } else {
+                    weatherViewModel.loadWeather(city);
+                }
             }
         }
     }
     private void displayWeather(Weather weather) {
-        binding.detailCityName.setText(weather.getCityName());
+        selectedCity = weather.getCityName();
+        selectedCountry = weather.getCountry();
+        binding.detailCityName.setText(selectedCity);
         String region = weather.getRegion();
         String country = weather.getCountry();
         String location = region;
@@ -142,12 +238,49 @@ public class WeatherDetailFragment extends Fragment {
             location = location + ", " + country;
         }
         binding.detailCityRegion.setText(location);
+        // Read the saved temperature preference
+        SharedPreferences preferences =
+                requireContext().getSharedPreferences(
+                        "WeatherNowSettings",
+                        Context.MODE_PRIVATE
+                );
+        boolean isFahrenheit = preferences.getBoolean(
+                "fahrenheit",
+                false
+        );
+        // Display the selected temperature unit
+        if (isFahrenheit) {
+            binding.detailTemperatureF.setVisibility(View.VISIBLE);
+            binding.detailTemperatureC.setVisibility(View.GONE);
+            binding.detailTemperatureF.setText(
+                    weather.getTemperatureF()
+            );
+        } else {
+            binding.detailTemperatureC.setVisibility(View.VISIBLE);
+            binding.detailTemperatureF.setVisibility(View.GONE);
+            binding.detailTemperatureC.setText(
+                    weather.getTemperatureC()
+            );
+        }
         binding.detailCondition.setText(weather.getCondition());
-        binding.detailTemperatureC.setText(
-                weather.getTemperatureC());
-        binding.detailTemperatureF.setText(
-                weather.getTemperatureF());
-        binding.detailFeelsLike.setText(weather.getFeelsLike());
+// Display Feels Like using the selected temperature unit
+        if (isFahrenheit) {
+            try {
+                String feelsLikeC = weather.getFeelsLike()
+                        .replace("°C", "")
+                        .replace("°", "")
+                        .trim();
+                double temperatureC = Double.parseDouble(feelsLikeC);
+                double temperatureF = (temperatureC * 9.0 / 5.0) + 32.0;
+                binding.detailFeelsLike.setText(
+                        String.format(java.util.Locale.getDefault(), "%.1f°F", temperatureF)
+                );
+            } catch (NumberFormatException e) {
+                binding.detailFeelsLike.setText(weather.getFeelsLike());
+            }
+        } else {
+            binding.detailFeelsLike.setText(weather.getFeelsLike());
+        }
         binding.detailHumidity.setText(weather.getHumidity());
         binding.detailWind.setText(weather.getWindSpeed());
         binding.weatherContent.setVisibility(View.VISIBLE);

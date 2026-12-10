@@ -20,13 +20,97 @@
             android:textColor="@color/wn_text_primary"
             android:layout_marginBottom="20dp" />
 
+        <!-- Account Information -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Account Information"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:textColor="@color/wn_text_primary" />
+
+        <TextView
+            android:id="@+id/userEmail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Loading email..."
+            android:textSize="15sp"
+            android:textColor="@color/wn_text_secondary"
+            android:paddingVertical="16dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/wn_border" />
+
+        <!-- Temperature Preference -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Temperature Unit"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:textColor="@color/wn_text_primary"
+            android:layout_marginTop="24dp" />
+
+        <RadioGroup
+            android:id="@+id/temperatureGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingVertical="12dp">
+
+            <RadioButton
+                android:id="@+id/celsiusOption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Celsius (°C)" />
+
+            <RadioButton
+                android:id="@+id/fahrenheitOption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Fahrenheit (°F)"
+                android:layout_marginStart="16dp" />
+
+        </RadioGroup>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/wn_border" />
+
+        <!-- Theme Preference -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Appearance"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:textColor="@color/wn_text_primary"
+            android:layout_marginTop="24dp" />
+
+        <Switch
+            android:id="@+id/darkModeSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Dark Mode"
+            android:paddingVertical="12dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/wn_border" />
+
+        <!-- App Information -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/app_information"
             android:textSize="17sp"
             android:textStyle="bold"
-            android:textColor="@color/wn_text_primary" />
+            android:textColor="@color/wn_text_primary"
+            android:layout_marginTop="24dp" />
 
         <TextView
             android:id="@+id/appVersion"
@@ -42,6 +126,7 @@
             android:layout_height="1dp"
             android:background="@color/wn_border" />
 
+        <!-- Support Information -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -78,6 +163,16 @@
             android:layout_height="wrap_content"
             android:text="@string/share_app"
             app:icon="@drawable/ic_share"
+            app:iconGravity="textStart"
+            app:iconPadding="12dp"
+            app:iconTint="@color/wn_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/signOutButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Sign Out"
+            android:layout_marginTop="16dp"
             app:iconGravity="textStart"
             app:iconPadding="12dp"
             app:iconTint="@color/wn_primary" />

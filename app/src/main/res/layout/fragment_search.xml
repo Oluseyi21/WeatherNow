@@ -19,6 +19,7 @@
         android:inputType="text" />
 
     <TextView
+        android:id="@+id/searchSectionTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/popular_cities"
@@ -27,6 +28,13 @@
         android:textColor="@color/wn_text_primary"
         android:layout_marginTop="20dp"
         android:layout_marginBottom="12dp" />
+
+    <ProgressBar
+        android:id="@+id/searchLoadingIndicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/cityRecyclerView"
